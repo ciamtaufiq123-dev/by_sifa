@@ -5,11 +5,80 @@
 // Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum ProductCategory {
+  VOAL_POLOS
+  PASHMINA_SILK
+  CIPUT_INNER
+}
+
+enum AdminRole {
+  OWNER
+  STAFF
+}
+
+model Product {
+  id String @id @default(cuid())
+  slug String @unique
+  name String
+  category ProductCategory
+  price Int
+  stock Int @default(0)
+  indoorHex String
+  outdoorHex String
+  indoorImageUrl String?
+  outdoorImageUrl String?
+  materialNote String
+  active Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  orderItems OrderItem[]
+
+  @@index([category, active, createdAt])
+}
+
+model AdminProfile {
+  id String @id
+  email String @unique
+  fullName String
+  role AdminRole @default(OWNER)
+  isActive Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Order {
+  id String @id @default(cuid())
+  orderCode String @unique
+  buyerName String
+  buyerCity String
+  buyerNote String?
+  totalItems Int
+  totalAmount Int
+  createdAt DateTime @default(now())
+
+  items OrderItem[]
+}
+
+model OrderItem {
+  id String @id @default(cuid())
+  orderId String
+  productId String
+  unitPrice Int
+  quantity Int
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([productId])
 }
